@@ -47,7 +47,7 @@ done
 # --- Start ComfyUI ---
 echo "[ComfyUI] Starting on port 8188..."
 cd "$COMFYUI_DIR"
-/opt/comfyui-venv/bin/python main.py \
+python main.py \
     --listen 0.0.0.0 \
     --port 8188 \
     --highvram \
@@ -75,7 +75,7 @@ while true; do
     if ! kill -0 $COMFYUI_PID 2>/dev/null; then
         echo "[ComfyUI] Crashed — restarting..."
         cd "$COMFYUI_DIR"
-        /opt/comfyui-venv/bin/python main.py --listen 0.0.0.0 --port 8188 --highvram &
+        python main.py --listen 0.0.0.0 --port 8188 --highvram &
         COMFYUI_PID=$!
     fi
     if ! kill -0 $SILLYTAVERN_PID 2>/dev/null; then
