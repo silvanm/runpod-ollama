@@ -5,7 +5,7 @@ ENV SHELL=/bin/bash
 
 # Core packages
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl wget git python3 python3-pip python3-venv \
+    curl wget git zstd python3 python3-pip python3-venv \
     nodejs npm \
     openssh-server sudo nano htop tmux \
     libgl1 libglib2.0-0 libsm6 libxrender1 libxext6 \
