@@ -1,0 +1,88 @@
+#!/bin/bash
+set -e
+
+echo "=== RunPod Multi-Service Startup ==="
+
+# --- Setup home directory on network volume ---
+mkdir -p /workspace/home
+export HOME=/workspace/home
+
+# --- Setup ComfyUI ---
+COMFYUI_DIR="/workspace/runpod-slim/ComfyUI"
+if [ ! -d "$COMFYUI_DIR" ]; then
+    echo "[ComfyUI] First run — copying ComfyUI to workspace..."
+    mkdir -p /workspace/runpod-slim
+    cp -r /opt/ComfyUI "$COMFYUI_DIR"
+fi
+
+# --- Setup SillyTavern ---
+SILLYTAVERN_DIR="/workspace/SillyTavern"
+if [ ! -d "$SILLYTAVERN_DIR" ]; then
+    echo "[SillyTavern] First run — copying SillyTavern to workspace..."
+    cp -r /opt/SillyTavern "$SILLYTAVERN_DIR"
+fi
+
+# Update SillyTavern on boot (non-fatal)
+echo "[SillyTavern] Checking for updates..."
+cd "$SILLYTAVERN_DIR" && git pull --ff-only 2>/dev/null || true
+npm install --production 2>/dev/null || true
+
+# --- Setup Ollama models directory ---
+mkdir -p /workspace/ollama/models
+
+# --- Start Ollama ---
+echo "[Ollama] Starting on port 11434..."
+ollama serve &
+OLLAMA_PID=$!
+
+# Wait for Ollama to be ready
+for i in $(seq 1 30); do
+    if curl -s http://localhost:11434/api/tags >/dev/null 2>&1; then
+        echo "[Ollama] Ready."
+        break
+    fi
+    sleep 1
+done
+
+# --- Start ComfyUI ---
+echo "[ComfyUI] Starting on port 8188..."
+cd "$COMFYUI_DIR"
+/opt/comfyui-venv/bin/python main.py \
+    --listen 0.0.0.0 \
+    --port 8188 \
+    --highvram \
+    &
+COMFYUI_PID=$!
+
+# --- Start SillyTavern ---
+echo "[SillyTavern] Starting on port 8000..."
+cd "$SILLYTAVERN_DIR"
+node server.js --port 8000 --listen &
+SILLYTAVERN_PID=$!
+
+echo "=== All services started ==="
+echo "  Ollama:      http://localhost:11434"
+echo "  ComfyUI:     http://localhost:8188"
+echo "  SillyTavern: http://localhost:8000"
+
+# Keep container alive — restart crashed services
+while true; do
+    if ! kill -0 $OLLAMA_PID 2>/dev/null; then
+        echo "[Ollama] Crashed — restarting..."
+        ollama serve &
+        OLLAMA_PID=$!
+    fi
+    if ! kill -0 $COMFYUI_PID 2>/dev/null; then
+        echo "[ComfyUI] Crashed — restarting..."
+        cd "$COMFYUI_DIR"
+        /opt/comfyui-venv/bin/python main.py --listen 0.0.0.0 --port 8188 --highvram &
+        COMFYUI_PID=$!
+    fi
+    if ! kill -0 $SILLYTAVERN_PID 2>/dev/null; then
+        echo "[SillyTavern] Crashed — restarting..."
+        cd "$SILLYTAVERN_DIR"
+        node server.js --port 8000 --listen &
+        SILLYTAVERN_PID=$!
+    fi
+    sleep 10
+done
