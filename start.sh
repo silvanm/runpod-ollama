@@ -7,6 +7,10 @@ echo "=== RunPod Multi-Service Startup ==="
 mkdir -p /workspace/home
 export HOME=/workspace/home
 
+# Ensure persistent PATH is available in interactive sessions
+grep -q 'npm-global' /workspace/home/.bashrc 2>/dev/null || \
+    echo 'export PATH="/workspace/.npm-global/bin:$PATH"' >> /workspace/home/.bashrc
+
 # --- Setup ComfyUI ---
 COMFYUI_DIR="/workspace/runpod-slim/ComfyUI"
 if [ ! -d "$COMFYUI_DIR" ]; then
@@ -26,6 +30,14 @@ fi
 echo "[SillyTavern] Checking for updates..."
 cd "$SILLYTAVERN_DIR" && git pull --ff-only 2>/dev/null || true
 npm install --production 2>/dev/null || true
+
+# --- Install Claude Code on persistent volume ---
+NPM_GLOBAL="/workspace/.npm-global"
+if [ ! -x "$NPM_GLOBAL/bin/claude" ]; then
+    echo "[Claude Code] Installing..."
+    npm install -g @anthropic-ai/claude-code --prefix "$NPM_GLOBAL"
+fi
+export PATH="$NPM_GLOBAL/bin:$PATH"
 
 # --- Setup Ollama models directory ---
 mkdir -p /workspace/ollama/models
