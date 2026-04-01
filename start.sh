@@ -72,10 +72,18 @@ cd "$SILLYTAVERN_DIR"
 node server.js --port 8000 --listen &
 SILLYTAVERN_PID=$!
 
+# --- Start Open WebUI ---
+echo "[Open WebUI] Starting on port 3000..."
+export DATA_DIR=/workspace/open-webui
+mkdir -p "$DATA_DIR"
+open-webui serve --host 0.0.0.0 --port 3000 &
+OPENWEBUI_PID=$!
+
 echo "=== All services started ==="
 echo "  Ollama:      http://localhost:11434"
 echo "  ComfyUI:     http://localhost:8188"
 echo "  SillyTavern: http://localhost:8000"
+echo "  Open WebUI:  http://localhost:3000"
 
 # Keep container alive — restart crashed services
 while true; do
@@ -95,6 +103,11 @@ while true; do
         cd "$SILLYTAVERN_DIR"
         node server.js --port 8000 --listen &
         SILLYTAVERN_PID=$!
+    fi
+    if ! kill -0 $OPENWEBUI_PID 2>/dev/null; then
+        echo "[Open WebUI] Crashed — restarting..."
+        open-webui serve --host 0.0.0.0 --port 3000 &
+        OPENWEBUI_PID=$!
     fi
     sleep 10
 done

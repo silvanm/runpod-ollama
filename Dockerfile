@@ -25,6 +25,9 @@ RUN pip install --no-cache-dir \
     comfyui-frontend-package aiohttp einops transformers safetensors accelerate \
     pyyaml Pillow scipy tqdm psutil kornia spandrel soundfile torchvision torchaudio
 
+# Install Open WebUI
+RUN pip install --no-cache-dir open-webui
+
 # Clone SillyTavern (will be copied to /workspace on first boot)
 RUN git clone https://github.com/SillyTavern/SillyTavern.git /opt/SillyTavern \
     && cd /opt/SillyTavern && npm install
@@ -38,8 +41,8 @@ ENV OLLAMA_HOST=0.0.0.0:11434
 ENV OLLAMA_MODELS=/workspace/ollama/models
 ENV HOME=/workspace/home
 
-# Exposed ports: Ollama, ComfyUI, SillyTavern
-EXPOSE 11434 8188 8000
+# Exposed ports: Ollama, ComfyUI, SillyTavern, Open WebUI
+EXPOSE 11434 8188 8000 3000
 
 COPY start.sh /start.sh
 RUN chmod +x /start.sh

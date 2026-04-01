@@ -1,0 +1,47 @@
+{
+  "version": "1.0.0",
+  "lastScanned": 1775064241622,
+  "projectRoot": "/Users/silvan.muehlemann/PycharmProjects/scratchpad/260401_runpod_image",
+  "techStack": {
+    "languages": [],
+    "frameworks": [],
+    "packageManager": null,
+    "runtime": null
+  },
+  "build": {
+    "buildCommand": null,
+    "testCommand": null,
+    "lintCommand": null,
+    "devCommand": null,
+    "scripts": {}
+  },
+  "conventions": {
+    "namingStyle": null,
+    "importStyle": null,
+    "testPattern": null,
+    "fileOrganization": null
+  },
+  "structure": {
+    "isMonorepo": false,
+    "workspaces": [],
+    "mainDirectories": [],
+    "gitBranches": null
+  },
+  "customNotes": [],
+  "directoryMap": {},
+  "hotPaths": [
+    {
+      "path": "start.sh",
+      "accessCount": 6,
+      "lastAccessed": 1775074471612,
+      "type": "file"
+    },
+    {
+      "path": "Dockerfile",
+      "accessCount": 3,
+      "lastAccessed": 1775074458338,
+      "type": "file"
+    }
+  ],
+  "userDirectives": []
+}
