@@ -3,8 +3,10 @@ FROM pytorch/pytorch:2.7.0-cuda12.8-cudnn9-runtime
 ENV DEBIAN_FRONTEND=noninteractive
 ENV SHELL=/bin/bash
 
-# Core packages
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Fix GPG signature issues in cross-platform builds
+RUN rm -rf /var/lib/apt/lists/* \
+    && apt-get clean \
+    && apt-get update && apt-get install -y --no-install-recommends \
     curl wget git zstd \
     openssh-server sudo nano htop tmux \
     libgl1 libglib2.0-0 libsm6 libxrender1 libxext6 \
