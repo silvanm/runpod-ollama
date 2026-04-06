@@ -78,6 +78,7 @@ SILLYTAVERN_PID=$!
 # --- Start Open WebUI ---
 echo "[Open WebUI] Starting on port 3000..."
 export DATA_DIR=/workspace/open-webui
+export WEBUI_AUTH=false
 mkdir -p "$DATA_DIR"
 open-webui serve --host 0.0.0.0 --port 3000 &
 OPENWEBUI_PID=$!
