@@ -7,6 +7,9 @@ echo "=== RunPod Multi-Service Startup ==="
 mkdir -p /workspace/home
 export HOME=/workspace/home
 
+# Point root's home to persistent volume so SSH sessions use it too
+sed -i 's|root:/root|root:/workspace/home|' /etc/passwd
+
 # Ensure persistent PATH is available in interactive sessions
 grep -q 'npm-global' /workspace/home/.bashrc 2>/dev/null || \
     echo 'export PATH="/workspace/.npm-global/bin:$PATH"' >> /workspace/home/.bashrc
