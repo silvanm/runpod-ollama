@@ -82,11 +82,19 @@ mkdir -p "$DATA_DIR"
 open-webui serve --host 0.0.0.0 --port 3000 &
 OPENWEBUI_PID=$!
 
+# --- Start FileBrowser ---
+echo "[FileBrowser] Starting on port 8080..."
+FILEBROWSER_DB="/workspace/.filebrowser.db"
+filebrowser --address 0.0.0.0 --port 8080 --root /workspace \
+    --database "$FILEBROWSER_DB" --noauth &
+FILEBROWSER_PID=$!
+
 echo "=== All services started ==="
 echo "  Ollama:      http://localhost:11434"
 echo "  ComfyUI:     http://localhost:8188"
 echo "  SillyTavern: http://localhost:8000"
 echo "  Open WebUI:  http://localhost:3000"
+echo "  FileBrowser: http://localhost:8080"
 
 # Keep container alive — restart crashed services
 while true; do
@@ -111,6 +119,12 @@ while true; do
         echo "[Open WebUI] Crashed — restarting..."
         open-webui serve --host 0.0.0.0 --port 3000 &
         OPENWEBUI_PID=$!
+    fi
+    if ! kill -0 $FILEBROWSER_PID 2>/dev/null; then
+        echo "[FileBrowser] Crashed — restarting..."
+        filebrowser --address 0.0.0.0 --port 8080 --root /workspace \
+            --database "$FILEBROWSER_DB" --noauth &
+        FILEBROWSER_PID=$!
     fi
     sleep 10
 done

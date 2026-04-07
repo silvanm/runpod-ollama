@@ -28,6 +28,9 @@ RUN pip install --no-cache-dir \
 # Install Open WebUI
 RUN pip install --no-cache-dir open-webui
 
+# Install FileBrowser (web-based file manager)
+RUN curl -fsSL https://raw.githubusercontent.com/filebrowser/get/master/get.sh | bash
+
 # Clone SillyTavern (will be copied to /workspace on first boot)
 RUN git clone https://github.com/SillyTavern/SillyTavern.git /opt/SillyTavern \
     && cd /opt/SillyTavern && npm install
@@ -41,8 +44,8 @@ ENV OLLAMA_HOST=0.0.0.0:11434
 ENV OLLAMA_MODELS=/workspace/ollama/models
 ENV HOME=/workspace/home
 
-# Exposed ports: Ollama, ComfyUI, SillyTavern, Open WebUI
-EXPOSE 11434 8188 8000 3000
+# Exposed ports: Ollama, ComfyUI, SillyTavern, Open WebUI, FileBrowser
+EXPOSE 11434 8188 8000 3000 8080
 
 COPY start.sh /start.sh
 RUN chmod +x /start.sh
