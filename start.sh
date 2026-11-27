@@ -22,17 +22,26 @@ if [ ! -d "$COMFYUI_DIR" ]; then
     cp -r /opt/ComfyUI "$COMFYUI_DIR"
 fi
 
-# Update ComfyUI on boot (non-fatal). Set COMFYUI_AUTO_UPDATE=false to pin.
-# pip deps live in the container (not on the volume), so requirements must be
-# re-installed after every pull — the frontend package is version-pinned there.
-if [ "${COMFYUI_AUTO_UPDATE:-true}" = "true" ]; then
-    echo "[ComfyUI] Checking for updates..."
+# Sync the workspace ComfyUI to the exact commit baked into the image (non-fatal).
+# The pip deps live in the image and match that commit, so no pip install at
+# boot. Fetches from the local /opt/ComfyUI clone — no network needed.
+# To update ComfyUI: rebuild the image. Set COMFYUI_SYNC=false to opt out.
+if [ "${COMFYUI_SYNC:-true}" = "true" ]; then
+    IMAGE_SHA=$(git -C /opt/ComfyUI rev-parse HEAD)
     cd "$COMFYUI_DIR"
     git remote set-url origin https://github.com/Comfy-Org/ComfyUI.git 2>/dev/null || true
-    git pull --ff-only || echo "[ComfyUI] git pull failed (local changes?) — keeping current version"
+    if [ "$(git rev-parse HEAD 2>/dev/null)" != "$IMAGE_SHA" ]; then
+        echo "[ComfyUI] Syncing workspace to image version ${IMAGE_SHA:0:7}..."
+        if ! git diff --quiet HEAD 2>/dev/null; then
+            git stash push -m "auto-stash before sync to ${IMAGE_SHA:0:7} ($(date -Iseconds))" \
+                && echo "[ComfyUI] Local changes stashed — see 'git stash list'"
+        fi
+        git fetch --quiet /opt/ComfyUI HEAD \
+            && git checkout --quiet --detach "$IMAGE_SHA" \
+            && echo "[ComfyUI] Now at ${IMAGE_SHA:0:7}" \
+            || echo "[ComfyUI] Sync failed — keeping current version (deps may not match)"
+    fi
 fi
-pip install --no-cache-dir -q -r "$COMFYUI_DIR/requirements.txt" \
-    || echo "[ComfyUI] pip install of requirements failed — continuing"
 
 # --- Setup SillyTavern ---
 SILLYTAVERN_DIR="/workspace/SillyTavern"
