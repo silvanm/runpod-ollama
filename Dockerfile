@@ -36,7 +36,10 @@ RUN git clone https://github.com/SillyTavern/SillyTavern.git /opt/SillyTavern \
     && cd /opt/SillyTavern && npm install
 
 # Clone ComfyUI (will be copied to /workspace on first boot)
-RUN git clone https://github.com/comfyanonymous/ComfyUI.git /opt/ComfyUI \
+# The ADD busts the build cache whenever ComfyUI master moves — otherwise the
+# GHA layer cache keeps serving a stale clone forever.
+ADD https://api.github.com/repos/Comfy-Org/ComfyUI/git/refs/heads/master /tmp/comfyui-version.json
+RUN git clone https://github.com/Comfy-Org/ComfyUI.git /opt/ComfyUI \
     && pip install --no-cache-dir -r /opt/ComfyUI/requirements.txt
 
 # Environment

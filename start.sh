@@ -22,6 +22,18 @@ if [ ! -d "$COMFYUI_DIR" ]; then
     cp -r /opt/ComfyUI "$COMFYUI_DIR"
 fi
 
+# Update ComfyUI on boot (non-fatal). Set COMFYUI_AUTO_UPDATE=false to pin.
+# pip deps live in the container (not on the volume), so requirements must be
+# re-installed after every pull — the frontend package is version-pinned there.
+if [ "${COMFYUI_AUTO_UPDATE:-true}" = "true" ]; then
+    echo "[ComfyUI] Checking for updates..."
+    cd "$COMFYUI_DIR"
+    git remote set-url origin https://github.com/Comfy-Org/ComfyUI.git 2>/dev/null || true
+    git pull --ff-only || echo "[ComfyUI] git pull failed (local changes?) — keeping current version"
+fi
+pip install --no-cache-dir -q -r "$COMFYUI_DIR/requirements.txt" \
+    || echo "[ComfyUI] pip install of requirements failed — continuing"
+
 # --- Setup SillyTavern ---
 SILLYTAVERN_DIR="/workspace/SillyTavern"
 if [ ! -d "$SILLYTAVERN_DIR" ]; then
