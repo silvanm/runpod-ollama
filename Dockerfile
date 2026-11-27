@@ -4,12 +4,15 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV SHELL=/bin/bash
 
 # Fix GPG signature issues in cross-platform builds
+# build-essential: Triton (pulled in by ComfyUI's comfy-kitchen) JIT-compiles a
+# C helper at import time; the -runtime base image ships no C compiler.
 RUN rm -rf /var/lib/apt/lists/* \
     && apt-get clean \
     && apt-get update && apt-get install -y --no-install-recommends \
     curl wget git zstd \
     openssh-server sudo nano htop tmux \
     libgl1 libglib2.0-0 libsm6 libxrender1 libxext6 \
+    build-essential \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Node.js 20 (SillyTavern needs 18+)
