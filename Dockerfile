@@ -1,4 +1,12 @@
-FROM pytorch/pytorch:2.7.0-cuda12.8-cudnn9-runtime
+# CUDA 13 build: Blackwell GPUs (compute capability 12.0) run badly on cu12x.
+# Needs a host driver that supports CUDA 13.0 — set the Pod's CUDA filter to >= 13.0.
+FROM pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime
+
+# Pin the base image's torch stack so no later pip install (ComfyUI, Open WebUI,
+# boot-time installs) can silently swap it for a different CUDA build from PyPI.
+RUN pip freeze | grep -E '^(torch|torchvision|torchaudio)==' > /etc/pip-constraints.txt \
+    && cat /etc/pip-constraints.txt
+ENV PIP_CONSTRAINT=/etc/pip-constraints.txt
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV SHELL=/bin/bash
@@ -44,6 +52,9 @@ RUN git clone https://github.com/SillyTavern/SillyTavern.git /opt/SillyTavern \
 ADD https://api.github.com/repos/Comfy-Org/ComfyUI/git/refs/heads/master /tmp/comfyui-version.json
 RUN git clone https://github.com/Comfy-Org/ComfyUI.git /opt/ComfyUI \
     && pip install --no-cache-dir -r /opt/ComfyUI/requirements.txt
+
+# Fail the build if torch ended up on a non-CUDA-13 build
+RUN python -c "import torch; v=torch.version.cuda; print('torch', torch.__version__, 'cuda', v); assert v and v.startswith('13'), v"
 
 # Environment
 ENV OLLAMA_HOST=0.0.0.0:11434
