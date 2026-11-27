@@ -2,11 +2,9 @@
 # Needs a host driver that supports CUDA 13.0 — set the Pod's CUDA filter to >= 13.0.
 FROM pytorch/pytorch:2.14.1-cuda13.0-cudnn9-runtime
 
-# Pin the base image's torch stack so no later pip install (ComfyUI, Open WebUI,
-# boot-time installs) can silently swap it for a different CUDA build from PyPI.
-RUN pip freeze | grep -E '^(torch|torchvision|torchaudio)==' > /etc/pip-constraints.txt \
-    && cat /etc/pip-constraints.txt
-ENV PIP_CONSTRAINT=/etc/pip-constraints.txt
+# This base image uses Ubuntu's system Python 3.12 (no conda), which is
+# PEP 668 "externally managed" — allow pip to install into it.
+ENV PIP_BREAK_SYSTEM_PACKAGES=1
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV SHELL=/bin/bash
@@ -20,7 +18,7 @@ RUN rm -rf /var/lib/apt/lists/* \
     curl wget git zstd \
     openssh-server sudo nano htop tmux \
     libgl1 libglib2.0-0 libsm6 libxrender1 libxext6 \
-    build-essential \
+    build-essential python3-dev python-is-python3 \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Node.js 20 (SillyTavern needs 18+)
@@ -31,10 +29,21 @@ RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
 # Install Ollama
 RUN curl -fsSL https://ollama.com/install.sh | sh
 
-# Install ComfyUI Python deps (torch already in base image)
+# torchvision/torchaudio matching the base image's torch, from the cu130 index
+RUN pip freeze | grep -E '^torch==' > /tmp/torch-pin.txt \
+    && pip install --no-cache-dir -c /tmp/torch-pin.txt \
+       --index-url https://download.pytorch.org/whl/cu130 torchvision torchaudio
+
+# Pin the torch stack so no later pip install (ComfyUI, Open WebUI, boot-time
+# installs) can silently swap it for a different CUDA build from PyPI.
+RUN pip freeze | grep -E '^(torch|torchvision|torchaudio)==' > /etc/pip-constraints.txt \
+    && cat /etc/pip-constraints.txt
+ENV PIP_CONSTRAINT=/etc/pip-constraints.txt
+
+# Install ComfyUI Python deps
 RUN pip install --no-cache-dir \
     comfyui-frontend-package aiohttp einops transformers safetensors accelerate \
-    pyyaml Pillow scipy tqdm psutil kornia spandrel soundfile torchvision torchaudio
+    pyyaml Pillow scipy tqdm psutil kornia spandrel soundfile
 
 # Install Open WebUI
 RUN pip install --no-cache-dir open-webui
